@@ -2,32 +2,30 @@
  
 import { useEffect, useState, useCallback } from "react";
 import { getPortfolioItems, deletePortfolioItem } from "@/actions/portfolio";
-import { getPortfolioHero } from "@/actions/portfolio-hero";
 import { PortfolioItem } from "@prisma/client";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent } from "@/components/ui/Card";
 import { Plus, Pencil, Trash2 } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { useToast } from "@/components/ui/ToastProvider";
 import { PortfolioForm } from "@/components/admin/PortfolioForm";
-import { PortfolioHeroForm } from "@/components/admin/PortfolioHeroForm";
 import Image from "next/image";
  
 export default function AdminPortfolioPage() {
   const [items, setItems] = useState<PortfolioItem[]>([]);
-  const [heroData, setHeroData] = useState<{ title: string; highlight: string; description: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<PortfolioItem | undefined>();
+  const [deletingItem, setDeletingItem] = useState<PortfolioItem | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const { addToast } = useToast();
  
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const [portfolioData, heroContent] = await Promise.all([
-        getPortfolioItems(),
-        getPortfolioHero()
-      ]);
+      const portfolioData = await getPortfolioItems();
       setItems(portfolioData);
-      setHeroData(heroContent);
     } catch (error) {
       console.error("Failed to load portfolio data:", error);
     } finally {
@@ -39,10 +37,27 @@ export default function AdminPortfolioPage() {
     loadData();
   }, [loadData]);
  
-  const handleDelete = async (id: string) => {
-    if (confirm("Are you sure you want to delete this item?")) {
-      await deletePortfolioItem(id);
+  const handleConfirmDelete = async () => {
+    if (!deletingItem) return;
+    setDeleting(true);
+    try {
+      await deletePortfolioItem(deletingItem.id);
+      addToast({
+        type: "success",
+        title: "Portfolio item deleted",
+        description: `"${deletingItem.title}" has been removed.`,
+      });
+      setDeletingItem(null);
       loadData();
+    } catch (error) {
+      addToast({
+        type: "error",
+        title: "Delete failed",
+        description:
+          error instanceof Error ? error.message : "Could not delete portfolio item.",
+      });
+    } finally {
+      setDeleting(false);
     }
   };
  
@@ -61,17 +76,12 @@ export default function AdminPortfolioPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Portfolio Management</h1>
-          <p className="text-muted-foreground">Manage your hero section and portfolio items.</p>
+          <p className="text-muted-foreground">Manage your portfolio items.</p>
         </div>
         <Button onClick={handleAddNew}>
           <Plus className="mr-2 h-4 w-4" /> Add New Item
         </Button>
       </div>
-
-      {/* Hero Section Editor */}
-      <section>
-        <PortfolioHeroForm initialData={heroData} />
-      </section>
 
       {/* Portfolio Items Grid */}
       <section className="space-y-6">
@@ -102,7 +112,7 @@ export default function AdminPortfolioPage() {
                   <Button variant="outline" size="sm" className="flex-1" onClick={() => handleEdit(item)}>
                     <Pencil className="mr-2 h-3 w-3" /> Edit
                   </Button>
-                  <Button variant="outline" size="sm" className="text-red-500 hover:text-red-600" onClick={() => handleDelete(item.id)}>
+                  <Button variant="outline" size="sm" className="text-red-500 hover:text-red-600" onClick={() => setDeletingItem(item)}>
                     <Trash2 className="h-3 w-3" />
                   </Button>
                 </div>
@@ -125,6 +135,16 @@ export default function AdminPortfolioPage() {
           }}
         />
       </Modal>
+
+      <ConfirmDialog
+        isOpen={!!deletingItem}
+        onClose={() => setDeletingItem(null)}
+        onConfirm={handleConfirmDelete}
+        title="Delete Portfolio Item"
+        description={`Are you sure you want to delete "${deletingItem?.title ?? ""}"? This action cannot be undone.`}
+        confirmText="Delete"
+        loading={deleting}
+      />
     </div>
   );
 }

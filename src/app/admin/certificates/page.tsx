@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/Button";
 import { Card, CardContent } from "@/components/ui/Card";
 import { Plus, Pencil, Trash2, Award } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { useToast } from "@/components/ui/ToastProvider";
 import { CertificateForm } from "@/components/admin/CertificateForm";
 import Image from "next/image";
 import { formatDate } from "@/lib/utils";
@@ -16,6 +18,9 @@ export default function AdminCertificatesPage() {
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<Certificate | undefined>();
+  const [deletingItem, setDeletingItem] = useState<Certificate | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const { addToast } = useToast();
  
   const loadItems = async () => {
     setLoading(true);
@@ -28,10 +33,27 @@ export default function AdminCertificatesPage() {
     loadItems();
   }, []);
  
-  const handleDelete = async (id: string) => {
-    if (confirm("Are you sure you want to delete this certificate?")) {
-      await deleteCertificate(id);
+  const handleConfirmDelete = async () => {
+    if (!deletingItem) return;
+    setDeleting(true);
+    try {
+      await deleteCertificate(deletingItem.id);
+      addToast({
+        type: "success",
+        title: "Certificate deleted",
+        description: `"${deletingItem.title}" has been removed.`,
+      });
+      setDeletingItem(null);
       loadItems();
+    } catch (error) {
+      addToast({
+        type: "error",
+        title: "Delete failed",
+        description:
+          error instanceof Error ? error.message : "Could not delete certificate.",
+      });
+    } finally {
+      setDeleting(false);
     }
   };
  
@@ -82,7 +104,7 @@ export default function AdminCertificatesPage() {
                   <Button variant="outline" size="sm" onClick={() => handleEdit(item)}>
                     <Pencil className="h-3 w-3 mr-1" /> Edit
                   </Button>
-                  <Button variant="outline" size="sm" className="text-red-500 hover:text-red-600" onClick={() => handleDelete(item.id)}>
+                  <Button variant="outline" size="sm" className="text-red-500 hover:text-red-600" onClick={() => setDeletingItem(item)}>
                     <Trash2 className="h-3 w-3" />
                   </Button>
                 </div>
@@ -105,6 +127,16 @@ export default function AdminCertificatesPage() {
           }}
         />
       </Modal>
+
+      <ConfirmDialog
+        isOpen={!!deletingItem}
+        onClose={() => setDeletingItem(null)}
+        onConfirm={handleConfirmDelete}
+        title="Delete Certificate"
+        description={`Are you sure you want to delete "${deletingItem?.title ?? ""}"? This action cannot be undone.`}
+        confirmText="Delete"
+        loading={deleting}
+      />
     </div>
   );
 }

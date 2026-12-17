@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/Input";
 import { uploadDirectToCloudinary } from "@/lib/cloudinary-direct";
 import { uploadCV } from "@/actions/cv";
 import { Loader2, Upload } from "lucide-react";
+import { useToast } from "@/components/ui/ToastProvider";
  
 interface CVUploaderProps {
   onSuccess: () => void;
@@ -16,6 +17,7 @@ export function CVUploader({ onSuccess }: CVUploaderProps) {
   const [file, setFile] = useState<File | null>(null);
   const [title, setTitle] = useState("");
   const [uploadProgress, setUploadProgress] = useState(0);
+  const { addToast } = useToast();
  
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files?.[0]) {
@@ -49,9 +51,18 @@ export function CVUploader({ onSuccess }: CVUploaderProps) {
       setFile(null);
       setTitle("");
       setUploadProgress(0);
+      addToast({
+        type: "success",
+        title: "CV uploaded",
+        description: `"${title}" is now uploaded and set as your active CV.`,
+      });
       onSuccess();
     } catch (error) {
-      alert("Upload failed: " + (error instanceof Error ? error.message : "Unknown error"));
+      addToast({
+        type: "error",
+        title: "CV upload failed",
+        description: error instanceof Error ? error.message : "Unknown error",
+      });
     } finally {
       setLoading(false);
       setUploadProgress(0);

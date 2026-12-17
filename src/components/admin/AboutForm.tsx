@@ -11,6 +11,7 @@ import { updateAboutContent } from "@/actions/about";
 import { uploadToCloudinary } from "@/lib/cloudinary-client";
 import { Loader2, X, Plus, Image as ImageIcon } from "lucide-react";
 import { About } from "@prisma/client";
+import { useToast } from "@/components/ui/ToastProvider";
 
 const schema = z.object({
   title: z.string().min(1, "Title is required"),
@@ -29,6 +30,7 @@ export function AboutForm({ initialData }: AboutFormProps) {
   const [loading, setLoading] = useState(false);
   const [newSkill, setNewSkill] = useState("");
   const [uploading, setUploading] = useState(false);
+  const { addToast } = useToast();
 
   const {
     register,
@@ -57,9 +59,19 @@ export function AboutForm({ initialData }: AboutFormProps) {
     try {
       const result = await uploadToCloudinary(file, "image");
       setValue("imageUrl", result.url);
+      addToast({
+        type: "success",
+        title: "Image uploaded",
+        description: "Profile image is ready. Save changes to publish.",
+      });
     } catch (error) {
       console.error("Upload failed", error);
-      alert("Image upload failed");
+      addToast({
+        type: "error",
+        title: "Image upload failed",
+        description:
+          error instanceof Error ? error.message : "Could not upload profile image.",
+      });
     } finally {
       setUploading(false);
     }
@@ -85,13 +97,26 @@ export function AboutForm({ initialData }: AboutFormProps) {
     try {
       const result = await updateAboutContent(data);
       if (result.success) {
-        alert("About content updated successfully!");
+        addToast({
+          type: "success",
+          title: "About page updated",
+          description: "Your profile details and skills have been saved.",
+        });
       } else {
-        alert(result.error || "Update failed");
+        addToast({
+          type: "error",
+          title: "Update failed",
+          description: result.error || "Failed to update About content.",
+        });
       }
     } catch (error) {
       console.error("Save failed", error);
-      alert("Save failed");
+      addToast({
+        type: "error",
+        title: "Save failed",
+        description:
+          error instanceof Error ? error.message : "Could not save About content.",
+      });
     } finally {
       setLoading(false);
     }

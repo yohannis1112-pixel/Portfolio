@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/Textarea";
 import { updatePortfolioHero } from "@/actions/portfolio-hero";
 import { Loader2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
+import { useToast } from "@/components/ui/ToastProvider";
 
 const schema = z.object({
   title: z.string().min(1, "Title is required"),
@@ -29,28 +30,56 @@ interface PortfolioHeroFormProps {
 
 export function PortfolioHeroForm({ initialData }: PortfolioHeroFormProps) {
   const [loading, setLoading] = useState(false);
+  const { addToast } = useToast();
 
   const {
     register,
     handleSubmit,
+    reset,
     formState: { errors },
   } = useForm<FormData>({
     resolver: zodResolver(schema),
-    defaultValues: initialData || {
-      title: "Creative",
-      highlight: "Professional",
-      description: "Specializing in Photography, Video Editing, DaVinci Resolve, and Blender. Transforming visions into stunning visual experiences.",
-    },
+    defaultValues: initialData
+      ? {
+          title: initialData.title,
+          highlight: initialData.highlight,
+          description: initialData.description,
+        }
+      : {
+          title: "Creative",
+          highlight: "Professional",
+          description:
+            "Specializing in Photography, Video Editing, DaVinci Resolve, and Blender. Transforming visions into stunning visual experiences.",
+        },
   });
+
+  useEffect(() => {
+    if (initialData) {
+      reset({
+        title: initialData.title,
+        highlight: initialData.highlight,
+        description: initialData.description,
+      });
+    }
+  }, [initialData, reset]);
 
   const onSubmit = async (data: FormData) => {
     setLoading(true);
     try {
       await updatePortfolioHero(data);
-      alert("Hero section updated successfully!");
+      addToast({
+        type: "success",
+        title: "Hero section updated",
+        description: "Your homepage title and description have been saved.",
+      });
     } catch (error) {
       console.error("Update failed", error);
-      alert("Failed to update hero section");
+      addToast({
+        type: "error",
+        title: "Update failed",
+        description:
+          error instanceof Error ? error.message : "Failed to update hero section.",
+      });
     } finally {
       setLoading(false);
     }

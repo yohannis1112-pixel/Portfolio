@@ -7,6 +7,7 @@ import { uploadToCloudinary } from "@/lib/cloudinary-client";
 import { updateHeaderIcon } from "@/actions/settings";
 import { Loader2, Settings, User } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
+import { useToast } from "@/components/ui/ToastProvider";
  
 interface HeaderSettingsFormProps {
   initialIcon: string | null;
@@ -16,6 +17,7 @@ export function HeaderSettingsForm({ initialIcon }: HeaderSettingsFormProps) {
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [iconUrl, setIconUrl] = useState<string | null>(initialIcon);
+  const { addToast } = useToast();
  
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -25,9 +27,19 @@ export function HeaderSettingsForm({ initialIcon }: HeaderSettingsFormProps) {
     try {
       const result = await uploadToCloudinary(file, "image");
       setIconUrl(result.url);
+      addToast({
+        type: "info",
+        title: "Icon uploaded",
+        description: "Click Save Settings to apply the new header icon.",
+      });
     } catch (error) {
       console.error("Upload failed", error);
-      alert("Upload failed");
+      addToast({
+        type: "error",
+        title: "Upload failed",
+        description:
+          error instanceof Error ? error.message : "Could not upload header icon.",
+      });
     } finally {
       setUploading(false);
     }
@@ -35,16 +47,29 @@ export function HeaderSettingsForm({ initialIcon }: HeaderSettingsFormProps) {
  
   const handleSave = async () => {
     if (!iconUrl) {
-      alert("Please upload an icon first.");
+      addToast({
+        type: "warning",
+        title: "No icon selected",
+        description: "Please upload an icon image before saving.",
+      });
       return;
     }
     setLoading(true);
     try {
       await updateHeaderIcon(iconUrl);
-      alert("Header icon updated successfully!");
-    } catch (error: any) {
+      addToast({
+        type: "success",
+        title: "Header icon saved",
+        description: "Your site header icon has been updated.",
+      });
+    } catch (error: unknown) {
       console.error("Update failed", error);
-      alert(`Failed to update header icon: ${error.message}`);
+      addToast({
+        type: "error",
+        title: "Failed to save header icon",
+        description:
+          error instanceof Error ? error.message : "An unexpected error occurred.",
+      });
     } finally {
       setLoading(false);
     }

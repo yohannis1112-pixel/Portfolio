@@ -40,19 +40,20 @@ export default function AdminDashboard() {
       </div>
 
       {hasError && (
-        <div className="flex items-center justify-between p-4 bg-yellow-50 border border-yellow-200 rounded-lg text-yellow-800">
+        <div className="flex items-center justify-between gap-4 rounded-xl border border-amber-500/30 border-l-4 border-l-amber-500 bg-card p-4 text-card-foreground shadow-sm">
           <div className="flex items-center gap-3">
-            <AlertTriangle className="h-5 w-5" />
+            <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg border border-amber-500/20 bg-amber-500/15 text-amber-600 dark:text-amber-400">
+              <AlertTriangle className="h-5 w-5" />
+            </div>
             <div>
-              <p className="font-medium">Database Connection Issue</p>
-              <p className="text-sm">Your Neon database may be sleeping. This is normal for free tier.</p>
+              <p className="text-sm font-semibold text-foreground">Database Connection Issue</p>
+              <p className="text-xs text-muted-foreground">Your Neon database may be sleeping. This is normal for free tier.</p>
             </div>
           </div>
           <Button 
             variant="outline" 
             size="sm"
             onClick={() => window.location.reload()}
-            className="bg-yellow-100 border-yellow-300 hover:bg-yellow-200"
           >
             <RefreshCw className="h-4 w-4 mr-2" />
             Retry

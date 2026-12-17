@@ -11,6 +11,7 @@ import { uploadDirectToCloudinary } from "@/lib/cloudinary-direct";
 import { createPortfolioItem, updatePortfolioItem } from "@/actions/portfolio";
 import { Loader2 } from "lucide-react";
 import { PortfolioItem } from "@prisma/client";
+import { useToast } from "@/components/ui/ToastProvider";
  
 const schema = z.object({
   title: z.string().min(1, "Title is required"),
@@ -37,6 +38,7 @@ export function PortfolioForm({ initialData, onSuccess }: PortfolioFormProps) {
   const [uploadStatus, setUploadStatus] = useState("");
   const [uploadedFile, setUploadedFile] = useState<{ url: string; type: string } | null>(null);
   const [useUrl, setUseUrl] = useState(false);
+  const { addToast } = useToast();
 
   const {
     register,
@@ -70,7 +72,13 @@ export function PortfolioForm({ initialData, onSuccess }: PortfolioFormProps) {
 
     const maxSize = 100 * 1024 * 1024;
     if (file.size > maxSize) {
-      alert(`File is too large (${(file.size / 1024 / 1024).toFixed(0)}MB). Cloudinary free tier limit is 100MB.\n\nPlease either:\n1. Compress the video using HandBrake (free)\n2. Use the "Paste URL" option with a Google Drive or YouTube link`);
+      addToast({
+        type: "warning",
+        title: `File too large (${(file.size / 1024 / 1024).toFixed(0)}MB)`,
+        description:
+          'Cloudinary free tier limit is 100MB.\nCompress the video with HandBrake or use the "Paste URL" option.',
+        duration: 7000,
+      });
       e.target.value = "";
       return;
     }
@@ -89,8 +97,17 @@ export function PortfolioForm({ initialData, onSuccess }: PortfolioFormProps) {
       setValue("mediaUrl", result.url);
       setValue("mediaType", result.resourceType === "video" ? "video" : "image");
       setUploadedFile({ url: result.url, type: result.resourceType });
+      addToast({
+        type: "success",
+        title: "Media uploaded",
+        description: `${file.name} uploaded successfully.`,
+      });
     } catch (error) {
-      alert("Upload failed: " + (error instanceof Error ? error.message : "Unknown error"));
+      addToast({
+        type: "error",
+        title: "Upload failed",
+        description: error instanceof Error ? error.message : "Unknown error",
+      });
     } finally {
       setUploading(false);
       setUploadProgress(0);
@@ -109,8 +126,17 @@ export function PortfolioForm({ initialData, onSuccess }: PortfolioFormProps) {
         setUploadProgress(progress.percent);
       });
       setValue("thumbnailUrl", result.url);
+      addToast({
+        type: "success",
+        title: "Thumbnail uploaded",
+        description: "Video thumbnail is ready.",
+      });
     } catch (error) {
-      alert("Thumbnail upload failed: " + (error instanceof Error ? error.message : "Unknown error"));
+      addToast({
+        type: "error",
+        title: "Thumbnail upload failed",
+        description: error instanceof Error ? error.message : "Unknown error",
+      });
     } finally {
       setUploading(false);
       setUploadProgress(0);
@@ -125,9 +151,18 @@ export function PortfolioForm({ initialData, onSuccess }: PortfolioFormProps) {
       } else {
         await createPortfolioItem(data);
       }
+      addToast({
+        type: "success",
+        title: initialData ? "Portfolio item updated" : "Portfolio item created",
+        description: `"${data.title}" has been saved.`,
+      });
       onSuccess();
     } catch (error) {
-      alert("Save failed: " + (error instanceof Error ? error.message : "Unknown error"));
+      addToast({
+        type: "error",
+        title: "Save failed",
+        description: error instanceof Error ? error.message : "Unknown error",
+      });
     } finally {
       setLoading(false);
     }

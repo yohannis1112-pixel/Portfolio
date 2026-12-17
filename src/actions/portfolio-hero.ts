@@ -42,6 +42,7 @@ export async function updatePortfolioHero(data: {
 
     revalidatePath("/");
     revalidatePath("/admin/portfolio");
+    revalidatePath("/admin/settings");
     return { success: true };
   } catch (error) {
     console.error("Failed to update portfolio hero:", error);

@@ -1,6 +1,14 @@
 "use client";
 
-import { createContext, useContext, useState, ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useState,
+  ReactNode,
+} from "react";
+import { AnimatePresence } from "framer-motion";
 import { Toast as ToastType, Toast } from "./Toast";
 
 interface ToastContextType {
@@ -9,28 +17,44 @@ interface ToastContextType {
   removeToast: (id: string) => void;
 }
 
+const MAX_TOASTS = 5;
+
 const ToastContext = createContext<ToastContextType | undefined>(undefined);
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ToastType[]>([]);
 
-  const addToast = (toast: Omit<ToastType, "id">) => {
-    const id = Math.random().toString(36).substr(2, 9);
-    setToasts((prev) => [...prev, { ...toast, id }]);
-  };
-
-  const removeToast = (id: string) => {
+  const removeToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((toast) => toast.id !== id));
-  };
+  }, []);
+
+  const addToast = useCallback((toast: Omit<ToastType, "id">) => {
+    const id =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+
+    setToasts((prev) => [...prev.slice(-(MAX_TOASTS - 1)), { ...toast, id }]);
+  }, []);
+
+  const value = useMemo(
+    () => ({ toasts, addToast, removeToast }),
+    [toasts, addToast, removeToast]
+  );
 
   return (
-    <ToastContext.Provider value={{ toasts, addToast, removeToast }}>
+    <ToastContext.Provider value={value}>
       {children}
       {/* Toast Container */}
-      <div className="fixed top-4 right-4 z-[9999] w-full max-w-md space-y-3 px-4 sm:px-0">
-        {toasts.map((toast) => (
-          <Toast key={toast.id} toast={toast} onRemove={removeToast} />
-        ))}
+      <div
+        aria-label="Notifications"
+        className="pointer-events-none fixed right-4 top-4 left-4 z-[9999] flex flex-col gap-2.5 sm:left-auto sm:w-full sm:max-w-sm"
+      >
+        <AnimatePresence initial={false}>
+          {toasts.map((toast) => (
+            <Toast key={toast.id} toast={toast} onRemove={removeToast} />
+          ))}
+        </AnimatePresence>
       </div>
     </ToastContext.Provider>
   );

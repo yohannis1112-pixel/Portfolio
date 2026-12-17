@@ -7,11 +7,16 @@ import { Button } from "@/components/ui/Button";
 import { Card, CardContent } from "@/components/ui/Card";
 import { Trash2, FileText, CheckCircle, Download } from "lucide-react";
 import { CVUploader } from "@/components/admin/CVUploader";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { useToast } from "@/components/ui/ToastProvider";
 import { cn } from "@/lib/utils";
  
 export default function AdminCVPage() {
   const [items, setItems] = useState<CV[]>([]);
   const [loading, setLoading] = useState(true);
+  const [deletingItem, setDeletingItem] = useState<CV | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const { addToast } = useToast();
  
   const loadItems = async () => {
     setLoading(true);
@@ -24,16 +29,47 @@ export default function AdminCVPage() {
     loadItems();
   }, []);
  
-  const handleDelete = async (id: string) => {
-    if (confirm("Are you sure you want to delete this CV?")) {
-      await deleteCV(id);
+  const handleConfirmDelete = async () => {
+    if (!deletingItem) return;
+    setDeleting(true);
+    try {
+      await deleteCV(deletingItem.id);
+      addToast({
+        type: "success",
+        title: "CV deleted",
+        description: `"${deletingItem.title}" has been removed.`,
+      });
+      setDeletingItem(null);
       loadItems();
+    } catch (error) {
+      addToast({
+        type: "error",
+        title: "Delete failed",
+        description:
+          error instanceof Error ? error.message : "Could not delete CV.",
+      });
+    } finally {
+      setDeleting(false);
     }
   };
  
-  const handleToggleActive = async (id: string, isActive: boolean) => {
-    await toggleCVActive(id, isActive);
-    loadItems();
+  const handleToggleActive = async (item: CV, isActive: boolean) => {
+    try {
+      await toggleCVActive(item.id, isActive);
+      addToast({
+        type: "success",
+        title: "Active CV updated",
+        description: `"${item.title}" is now your active CV.`,
+      });
+      loadItems();
+    } catch (error) {
+      addToast({
+        type: "error",
+        title: "Update failed",
+        description:
+          error instanceof Error ? error.message : "Could not update active CV.",
+      });
+    }
   };
  
   return (
@@ -68,7 +104,7 @@ export default function AdminCVPage() {
               </div>
               <div className="flex gap-2">
                 {!item.isActive && (
-                  <Button variant="outline" size="sm" onClick={() => handleToggleActive(item.id, true)}>
+                  <Button variant="outline" size="sm" onClick={() => handleToggleActive(item, true)}>
                     Set Active
                   </Button>
                 )}
@@ -77,7 +113,7 @@ export default function AdminCVPage() {
                     <Download className="h-4 w-4" />
                   </a>
                 </Button>
-                <Button variant="outline" size="sm" className="text-red-500 hover:text-red-600" onClick={() => handleDelete(item.id)}>
+                <Button variant="outline" size="sm" className="text-red-500 hover:text-red-600" onClick={() => setDeletingItem(item)}>
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </div>
@@ -90,6 +126,16 @@ export default function AdminCVPage() {
           </p>
         )}
       </div>
+
+      <ConfirmDialog
+        isOpen={!!deletingItem}
+        onClose={() => setDeletingItem(null)}
+        onConfirm={handleConfirmDelete}
+        title="Delete CV"
+        description={`Are you sure you want to delete "${deletingItem?.title ?? ""}"? This action cannot be undone.`}
+        confirmText="Delete"
+        loading={deleting}
+      />
     </div>
   );
 }

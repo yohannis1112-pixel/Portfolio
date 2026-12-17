@@ -10,6 +10,7 @@ import { uploadDirectToCloudinary } from "@/lib/cloudinary-direct";
 import { createCertificate, updateCertificate } from "@/actions/certificate";
 import { Loader2 } from "lucide-react";
 import { Certificate } from "@prisma/client";
+import { useToast } from "@/components/ui/ToastProvider";
  
 const schema = z.object({
   title: z.string().min(1, "Title is required"),
@@ -31,6 +32,7 @@ export function CertificateForm({ initialData, onSuccess }: CertificateFormProps
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadedImage, setUploadedImage] = useState<string | null>(null);
+  const { addToast } = useToast();
  
   const {
     register,
@@ -63,8 +65,17 @@ export function CertificateForm({ initialData, onSuccess }: CertificateFormProps
       });
       setValue("imageUrl", result.url);
       setUploadedImage(result.url);
+      addToast({
+        type: "success",
+        title: "Image uploaded",
+        description: "Certificate image uploaded successfully.",
+      });
     } catch (error) {
-      alert("Upload failed: " + (error instanceof Error ? error.message : "Unknown error"));
+      addToast({
+        type: "error",
+        title: "Upload failed",
+        description: error instanceof Error ? error.message : "Unknown error",
+      });
     } finally {
       setUploading(false);
       setUploadProgress(0);
@@ -84,9 +95,18 @@ export function CertificateForm({ initialData, onSuccess }: CertificateFormProps
       } else {
         await createCertificate(formattedData);
       }
+      addToast({
+        type: "success",
+        title: initialData ? "Certificate updated" : "Certificate added",
+        description: `"${data.title}" has been saved.`,
+      });
       onSuccess();
     } catch (error) {
-      alert("Save failed: " + (error instanceof Error ? error.message : "Unknown error"));
+      addToast({
+        type: "error",
+        title: "Save failed",
+        description: error instanceof Error ? error.message : "Unknown error",
+      });
     } finally {
       setLoading(false);
     }
